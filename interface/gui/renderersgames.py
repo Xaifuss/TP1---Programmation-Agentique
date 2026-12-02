@@ -1,6 +1,7 @@
 import pygame
 from games.tictactoe import TicTacToe
 from games.connectfour import ConnectFour
+from games.gomoku import Gomoku
 from games.game import Game
 from . import theme as T
 
@@ -103,10 +104,45 @@ class ConnectFourRenderer(GameRenderer):
             return col
         return None
 
+class GomokuRenderer(GameRenderer):
+    def _geometry(self, rect, game):
+        step = min(rect.w, rect.h) // game.size      # distance entre deux lignes
+        side = step * (game.size - 1)                # longueur d'une ligne
+        return rect.centerx - side // 2, rect.centery - side // 2, step
+
+    def draw(self, surf, rect, game, state):
+        x0, y0, step = self._geometry(rect, game)
+        last = step * (game.size - 1)
+
+        # fond en bois, avec une marge d'un demi-pas autour des lignes
+        board = pygame.Rect(x0, y0, last, last).inflate(step, step)
+        pygame.draw.rect(surf, (214, 170, 100), board, border_radius=8)
+
+        for i in range(game.size):
+            d = i * step
+            pygame.draw.line(surf, (60, 40, 20), (x0, y0 + d), (x0 + last, y0 + d), 2)
+            pygame.draw.line(surf, (60, 40, 20), (x0 + d, y0), (x0 + d, y0 + last), 2)
+
+        for r in range(game.size):
+            for c in range(game.size):
+                if state[r][c] == game.blank:
+                    continue
+                color = (20, 20, 20) if state[r][c] == game.player1 else (240, 240, 240)
+                pygame.draw.circle(surf, color, (x0 + c * step, y0 + r * step), int(step * 0.4))
+
+    def get_action_from_click(self, pos, rect, game, state):
+        x0, y0, step = self._geometry(rect, game)
+        col = round((pos[0] - x0) / step)    # croisement le plus proche
+        row = round((pos[1] - y0) / step)
+        if 0 <= row < game.size and 0 <= col < game.size:
+            return (row, col)
+        return None
+
 # Registre des renderers de jeux
 GAME_RENDERERS = [
     (TicTacToe, TicTacToeRenderer()),
     (ConnectFour, ConnectFourRenderer()),
+    (Gomoku, GomokuRenderer())
 ]
 
 def get_game_renderer(Game: Game):

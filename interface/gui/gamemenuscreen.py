@@ -9,6 +9,7 @@ from .renderersgames import get_game_renderer
 
 from games.tictactoe import TicTacToe
 from games.connectfour import ConnectFour
+from games.gomoku import Gomoku
 from games.agents.humainagent import HumanAgent
 from games.agents.randomagent import RandomAgent
 from games.agents.minimaxagent import MinimaxAgent
@@ -22,7 +23,8 @@ ROW_H = 24
 
 LI_GAME = {
     "tictactoe" : {"title" : "Tic-Tac-Toe (3x3)", "game" : TicTacToe},
-    "connect4" : {"title": "Puissance 4 (6x7)", "game" : ConnectFour}
+    "connect4" : {"title": "Puissance 4 (6x7)", "game" : ConnectFour},
+    "gomoku" : {"title": "Gomoku (7x7)", "game" : Gomoku}
 } 
 
 LI_AGENT = {
@@ -316,7 +318,7 @@ class GameRunScreen:
         if not self.BOARD_RECT.collidepoint(pos):
             return None
 
-        return self.renderer.get_action_from_click(pos, self.BOARD_RECT, self.game, self.state)
+        return self.renderer.get_action_from_click(pos, self.BOARD_RECT.inflate(-20, -20), self.game, self.state)
 
     def compute_ai_move(self, current_player, current_agent, state):
         start_t = time.perf_counter()

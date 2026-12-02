@@ -275,7 +275,6 @@ RENDERERS = [
     (NPuzzleProblem, NPuzzleRenderer()),
     (ArithProblem, ArithRenderer()),
     (NavigationProblem, NavigationRenderer()),
-    # (NavigationProblem, NavigationRenderer()),  <- à ajouter avec chaque nouveau problème
     ]
 
 

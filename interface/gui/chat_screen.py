@@ -9,6 +9,7 @@ import pygame
 from .widgets import Button
 from . import theme as T
 from agentic.chat_backend import ChatBackend
+from agentic.speech import SpeechToText
 
 WELCOME = (
     "Salut ! Je suis AUSSI. Je peux jouer au morpion ou au puissance 4 avec toi.\n"
@@ -18,7 +19,7 @@ WELCOME = (
 
 class ChatScreen:
     CHAT_RECT = pygame.Rect(20, 80, 1060, 540)
-    INPUT_RECT = pygame.Rect(20, 635, 830, 50)
+    INPUT_RECT = pygame.Rect(20, 635, 710, 50)
 
     FS = 20          # taille de police des messages
     PAD = 12         # padding intérieur d'une bulle
@@ -52,6 +53,11 @@ class ChatScreen:
         self.menu_btn = Button((1100 - 190, 22, 170, 40), "Menu (Échap)", self.back_to_menu)
         self.send_btn = Button((860, 635, 110, 50), "Envoyer", self.send)
         self.reset_btn = Button((980, 635, 100, 50), "Reset", self.reset)
+
+        if "speech" not in self.st:
+            self.st["speech"] = SpeechToText()
+        self.speech = self.st["speech"]
+        self.mic_btn = Button((740, 635, 110, 50), "Micro", self.toggle_mic)
 
         if not self.st["log"]:
             self._add("assistant", WELCOME)
@@ -132,9 +138,16 @@ class ChatScreen:
         self.st["log"].append(m)
         self.stick_bottom = True
 
+    def toggle_mic(self):
+        if self.speech.recording:
+            self.speech.stop()
+        elif not self.speech.transcribing:
+            self.speech.start()
+
     # ------------------------------------------------------------------ actions
 
     def back_to_menu(self):
+        self.speech.stop()
         pygame.key.set_repeat()   # désactive la répétition pour les autres écrans
         if self.back:
             self.app.screen_obj = self.back()
@@ -163,6 +176,7 @@ class ChatScreen:
             self.menu_btn.click(ev.pos)
             self.send_btn.click(ev.pos)
             self.reset_btn.click(ev.pos)
+            self.mic_btn.click(ev.pos)
 
         elif ev.type == pygame.MOUSEWHEEL:
             self.scroll_y -= ev.y * 50
@@ -200,6 +214,13 @@ class ChatScreen:
             elif kind == "done":
                 self.st["busy"] = False
                 self.st["status"] = ""
+
+        while not self.speech.events.empty():
+            kind, payload = self.speech.events.get()
+            if kind == "transcript":
+                self.input_text = f"{self.input_text} {payload}".strip()[:500]
+            else:
+                self._add("error", payload)
 
     # ------------------------------------------------------------------ dessin
 
@@ -308,3 +329,7 @@ class ChatScreen:
 
         self.send_btn.draw(surf)
         self.reset_btn.draw(surf)
+
+        label = "Stop" if self.speech.recording else "..." if self.speech.transcribing else "Micro"
+        self.mic_btn.label = label
+        self.mic_btn.draw(surf, selected=self.speech.recording)
