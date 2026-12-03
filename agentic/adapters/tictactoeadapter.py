@@ -18,6 +18,7 @@ class TicTacToeAdapter(GameAdapter):
         self,
         row: int | None,
         col: int | None,
+        action: str | None = None,   # inutilisé : un seul type de coup dans ce jeu
     ):
         """
         Le morpion nécessite une ligne ET une colonne.

@@ -11,7 +11,10 @@
 # Le moteur reste indépendant du MCP.
 # Ce fichier fait uniquement le lien entre MCP et GameEngine.
 
+import logging
 from typing import Annotated, Literal
+
+import anyio
 
 from pydantic import Field
 from mcp.server.fastmcp import FastMCP
@@ -24,9 +27,28 @@ from agentic.schemas import GameView
 mcp = FastMCP("aussi")
 
 
+class _IgnoreClosedSessionNoise(logging.Filter):
+    """
+    Masque une fausse erreur du SDK MCP.
+
+    Le client du chat ouvre une session MCP par appel d'outil, puis la ferme (DELETE /mcp).
+    À la fermeture, le flux SSE "standalone" du serveur lève ClosedResourceError, que le SDK
+    journalise en ERROR alors que tout s'est bien passé. Seule cette erreur précise est
+    masquée : les autres erreurs du transport restent affichées.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.getMessage() == "Error in standalone SSE writer" and record.exc_info:
+            return not isinstance(record.exc_info[1], anyio.ClosedResourceError)
+        return True
+
+
+logging.getLogger("mcp.server.streamable_http").addFilter(_IgnoreClosedSessionNoise())
+
+
 @mcp.tool()
 def new_game(
-    game: Annotated[Literal["tictactoe", "connect4"], Field(description="Le jeu à jouer")],
+    game: Annotated[Literal["tictactoe", "connect4", "quoridor"], Field(description="Le jeu à jouer")],
     human_starts: Annotated[bool, Field(description="True si l'humain joue en premier")] = True,
     opponent: Annotated[Literal["minimax", "random"], Field(description="minimax = fort, random = coups aléatoires")] = "minimax",
     ai_depth: Annotated[int,Field(description=("Profondeur maximale de recherche de Minimax"),ge=1,)] = 9,
@@ -47,13 +69,21 @@ def new_game(
 def play_turn(
     game_id: Annotated[str, Field(description="Identifiant retourné par new_game")],
     col: Annotated[int | None, Field(description="Numéro de colonne, à partir de 1")] = None,
-    row: Annotated[int | None, Field(description="Numéro de ligne, à partir de 1 (morpion seulement, inutile au puissance 4)")] = None,
+    row: Annotated[int | None, Field(description="Numéro de ligne, à partir de 1 (morpion et quoridor, inutile au puissance 4)")] = None,
+    action: Annotated[Literal["move", "wall_h", "wall_v"] | None, Field(description="Quoridor seulement (voir la description de l'outil)")] = None,
 ) -> GameView:
-    """Joue le coup de l'humain, puis l'IA répond automatiquement."""
+    """Joue le coup de l'humain, puis l'IA répond automatiquement.
+
+    Quoridor : utilise 'action' avec les valeurs de legal_moves.
+    - move : déplace le pion en (row, col), de 1 à 9.
+    - wall_h : mur horizontal posé sous la ligne 'row', il couvre les colonnes 'col' et 'col'+1 (row et col de 1 à 8).
+    - wall_v : mur vertical posé à droite de la colonne 'col', il couvre les lignes 'row' et 'row'+1 (row et col de 1 à 8).
+    """
     return GameEngine.play_turn(
         game_id=game_id,
         row=row,
         col=col,
+        action=action,
     )
 
 

@@ -22,9 +22,11 @@ from typing import Type
 
 from .adapters.tictactoeadapter import TicTacToeAdapter, TicTacToeState
 from .adapters.connect4adapter import Connect4Adapter, Connect4State
+from .adapters.quoridoradapter import QuoridorAdapter, QuoridorState
 
 from .renderers.tictactoerenderer import TicTacToeRenderer
 from .renderers.connect4renderer import Connect4Renderer
+from .renderers.quoridorrenderer import QuoridorRenderer
 
 
 @dataclass(frozen=True)
@@ -54,5 +56,10 @@ GAMES = {
         state_model=Connect4State,
         adapter=Connect4Adapter,
         renderer=Connect4Renderer,
+    ),
+    "quoridor": GameDefinition(
+        state_model=QuoridorState,
+        adapter=QuoridorAdapter,
+        renderer=QuoridorRenderer,
     ),
 }

@@ -15,6 +15,7 @@
 #
 # Toute logique spécifique est déléguée à l'adapter du jeu.
 
+import logging
 import uuid
 
 from dataclasses import dataclass
@@ -25,6 +26,8 @@ from games.agents.randomagent import RandomAgent
 
 from . import GAMES
 from .schemas import GameView
+
+logger = logging.getLogger("aussi.engine")
 
 @dataclass(frozen=True)
 class AgentConfig:
@@ -100,10 +103,7 @@ class Session:
             legal_moves = []
 
         if not is_over:
-            legal_moves = [
-                adapter.format_move(move)
-                for move in game.actions(self.state)
-            ]
+            legal_moves = adapter.legal_moves(game, self.state)
 
         stats = {
             "nodes_explored": getattr(self.agent, "nodes_explored", None),
@@ -132,6 +132,7 @@ class Session:
             state_text_render=text_render,
             #
 
+            human_symbol=("X" if self.human == game.player1 else "O"),
             legal_moves=legal_moves,
             is_over=is_over,
             winner=winner,
@@ -229,6 +230,7 @@ class GameEngine:
         game_id = uuid.uuid4().hex[:8]
 
         SESSIONS[game_id] = session
+        logger.info("new_game game=%s game_id=%s opponent=%s human_starts=%s", game_name, game_id, opponent, human_starts)
 
         ai_move = None
 
@@ -248,9 +250,12 @@ class GameEngine:
         game_id: str,
         row: int | None,
         col: int | None,
+        action: str | None = None,
     ) -> GameView:
         """
         Joue le tour de l'humain.
+
+        `action` précise le type de coup pour les jeux qui en ont plusieurs (quoridor).
         """
 
         session = cls._get_session(game_id)
@@ -262,15 +267,16 @@ class GameEngine:
         if session.game.is_terminal(session.state):
             raise ValueError("La partie est terminée.")
 
-        move = adapter.parse_move(row=row,col=col)
+        move = adapter.parse_move(row=row, col=col, action=action)
 
         if not session.game.is_legal(session.state,move):
 
-            legal = [adapter.format_move(m)for m in session.game.actions(session.state)]
+            legal = adapter.legal_moves(session.game, session.state)
 
             raise ValueError(f"Coup illégal. " f"Coups légaux : {legal}")
 
         session.state = (session.game.result(session.state, move))
+        logger.info("play_turn game_id=%s row=%s col=%s action=%s", game_id, row, col, action)
 
         ai_move = None
         if not session.game.is_terminal(session.state):

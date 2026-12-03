@@ -40,10 +40,15 @@ class GameAdapter(ABC):
         self,
         row: int | None,
         col: int | None,
+        action: str | None = None,
     ):
         """
         Convertit les paramètres reçus depuis le MCP
         en action native comprise par le jeu.
+
+        `action` précise le type de coup pour les jeux qui en ont plusieurs
+        (ex. quoridor : déplacer le pion ou poser un mur).
+        Les jeux à un seul type de coup l'ignorent.
         """
         pass
 
@@ -54,6 +59,15 @@ class GameAdapter(ABC):
         pour un humain ou un LLM.
         """
         pass
+
+    def legal_moves(self, game, state) -> list[str]:
+        """
+        Coups légaux sous forme de textes pour le LLM.
+
+        Par défaut : un texte par action. Un jeu avec énormément de coups
+        (ex. quoridor) peut surcharger cette méthode pour les regrouper.
+        """
+        return [self.format_move(move) for move in game.actions(state)]
 
     @abstractmethod
     def build_state(self, state):

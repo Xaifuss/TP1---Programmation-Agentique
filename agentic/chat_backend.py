@@ -27,6 +27,24 @@ MCP_URL = "http://127.0.0.1:8000/mcp"
 MODEL = "qwen3:8b"
 MAX_HISTORY = 10
 
+
+def _role(message):
+    """Rôle d'un message, qu'il soit un dict ({"role": ...}) ou un objet LangChain (.type)."""
+    return message.get("role") if isinstance(message, dict) else getattr(message, "type", None)
+
+
+def _trim_history(messages):
+    """
+    Garde les MAX_HISTORY derniers messages, sans jamais commencer au milieu d'un échange outil.
+
+    Couper à n'importe quel endroit peut laisser en tête un résultat d'outil sans l'appel qui l'a
+    produit : le modèle ne sait plus à quoi il correspond et perd le fil de la partie.
+    """
+    trimmed = messages[-MAX_HISTORY:]
+    while len(trimmed) > 1 and _role(trimmed[0]) not in ("user", "human"):
+        trimmed = trimmed[1:]
+    return trimmed
+
 SYSTEM = """
 Tu es AUSSI.
 
@@ -104,7 +122,7 @@ class ChatBackend:
             reasoning=False,
             temperature=0,
             num_thread=14,
-            num_ctx=2048,
+            num_ctx=4096,   # 2048 est dépassé dès le 2e coup (schémas d'outils + résultats de jeu)
         )
         self._agent = create_agent(llm, tools, system_prompt=SYSTEM)
 
@@ -113,7 +131,7 @@ class ChatBackend:
             await self._ensure_agent()
 
             self._messages.append({"role": "user", "content": text})
-            self._messages = self._messages[-MAX_HISTORY:]
+            self._messages = _trim_history(self._messages)
 
             self.events.put(("status", "AUSSI réfléchit"))
             final_state = None

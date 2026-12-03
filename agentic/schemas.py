@@ -10,7 +10,36 @@ class Connect4State(BaseModel):
 class TicTacToeState(BaseModel):
     grid: list[list[int]]
 
-type LI_STATE_LLM = Connect4State | TicTacToeState
+class QuoridorState(BaseModel):
+    """
+    État du Quoridor tel que le LLM le voit. Toutes les coordonnées sont en base 1
+    (même convention que les arguments de l'outil play_turn).
+    """
+
+    # Taille du plateau (size x size cases).
+    size: int = 9
+
+    # [ligne, colonne] du pion du joueur 1 (X, part en haut, vise la dernière ligne).
+    player1_pos: list[int]
+
+    # [ligne, colonne] du pion du joueur 2 (O, part en bas, vise la ligne 1).
+    player2_pos: list[int]
+
+    # Murs que chaque joueur peut encore poser : [joueur 1, joueur 2].
+    walls_left: list[int]
+
+    # Ancres [ligne, colonne] des murs horizontaux posés.
+    # Un mur d'ancre (r, c) est sous la ligne r et couvre les colonnes c et c+1.
+    h_walls: list[list[int]]
+
+    # Ancres [ligne, colonne] des murs verticaux posés.
+    # Un mur d'ancre (r, c) est à droite de la colonne c et couvre les lignes r et r+1.
+    v_walls: list[list[int]]
+
+    # Nombre de demi-coups déjà joués.
+    turn_count: int
+
+type LI_STATE_LLM = Connect4State | TicTacToeState | QuoridorState
 
 class GameView(BaseModel):
     """
@@ -26,7 +55,7 @@ class GameView(BaseModel):
     game_id: str
 
     # Nom du jeu associé à cette partie. Sert notamment à savoir quelles règles appliquer et quels outils de rendu utiliser.
-    game: Literal["tictactoe", "connect4"]
+    game: Literal["tictactoe", "connect4", "quoridor"]
 
     # État brut du jeu.
     # Cet état doit contenir suffisamment d'informations pour reconstruire entièrement la partie sans ambiguïté.
@@ -34,6 +63,10 @@ class GameView(BaseModel):
 
     # Représentation officielle du plateau destinée aux interfaces textuelles et au LLM. !! temporaire ... 
     state_text_render: str
+
+    # Symbole du joueur humain ("X" = joueur 1, "O" = joueur 2).
+    # Indispensable au quoridor, où chaque joueur a sa propre ligne à atteindre.
+    human_symbol: Literal["X", "O"] | None = None
 
     # Liste des coups actuellement légaux.
     # Cette liste est formatée pour être facilement comprise par le LLM afin qu'il puisse jouer sans avoir à deviner les règles du jeu.

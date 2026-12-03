@@ -18,6 +18,7 @@ class Connect4Adapter(GameAdapter):
         self,
         row: int | None,
         col: int | None,
+        action: str | None = None,   # inutilisé : un seul type de coup dans ce jeu
     ):
         """
         Au Puissance 4 seule la colonne compte.
