@@ -5,7 +5,6 @@ from agentic.schemas import QuoridorState
 
 BOARD_SIZE = 9   # plateau par défaut de games.quoridor.Quoridor
 
-# Valeurs acceptées pour le paramètre `action` du LLM -> type d'action natif
 ACTION_KINDS = {
     "move": MOVE,
     "wall_h": HWALL,
@@ -87,9 +86,6 @@ class QuoridorAdapter(GameAdapter):
 
     def legal_moves(self, game, state):
         """
-        Il y a jusqu'à ~130 coups légaux (surtout des murs) : on les compacte pour ne pas
-        saturer le contexte du LLM. Le format reprend les arguments de play_turn.
-
         Les murs sont regroupés : les lignes `row` qui acceptent exactement les mêmes colonnes
         sont fusionnées, et les colonnes consécutives écrites en plage ("1-8").
         Chaque ligne wall_* décrit un produit complet : toute combinaison row x col listée est légale.
