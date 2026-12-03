@@ -122,7 +122,7 @@ class ChatBackend:
             reasoning=False,
             temperature=0,
             num_thread=14,
-            num_ctx=4096,   # 2048 est dépassé dès le 2e coup (schémas d'outils + résultats de jeu)
+            num_ctx=4096,   # 2048 si ça marche pas
         )
         self._agent = create_agent(llm, tools, system_prompt=SYSTEM)
 
