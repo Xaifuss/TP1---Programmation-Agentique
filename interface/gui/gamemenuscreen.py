@@ -9,6 +9,7 @@ from .renderersgames import get_game_renderer
 
 from games.tictactoe import TicTacToe
 from games.connectfour import ConnectFour
+from games.othello import Othello
 from games.isolation import Isolation
 from games.quoridor import Quoridor
 from games.agents.humainagent import HumanAgent
@@ -25,6 +26,7 @@ ROW_H = 24
 LI_GAME = {
     "tictactoe" : {"title" : "Tic-Tac-Toe (3x3)", "game" : TicTacToe},
     "connect4" : {"title": "Puissance 4 (6x7)", "game" : ConnectFour},
+    "othello": {"title": "Othello (8x8)", "game": Othello},
     "isolation": {"title": "Isolation (7x7)", "game": Isolation},
     "quoridor": {"title": "Quoridor (9x9)", "game": Quoridor},
 } 
@@ -226,6 +228,11 @@ class GameMenuScreen:
             self.p2_selector.draw(surf)
             pygame.draw.circle(surf, (220, 55, 55), (self.p1_selector.x + 100, self.p1_selector.y + 8), 7)
             pygame.draw.circle(surf, (245, 205, 55), (self.p2_selector.x + 100, self.p2_selector.y + 8), 7)
+        elif self.game_selector.selected == "othello":
+            self.p1_selector.title = "Joueur 1 (Noir)"
+            self.p2_selector.title = "Joueur 2 (Blanc)"
+            self.p1_selector.draw(surf)
+            self.p2_selector.draw(surf)
         else:
             self.p1_selector.title = "Joueur 1 (X)"
             self.p2_selector.title = "Joueur 2 (O)"
@@ -462,6 +469,13 @@ class GameRunScreen:
                 (x + label_width + 16, y + 13),
                 7
             )
+        elif self.game_key == "othello":
+            color = (22, 24, 28) if current_player == self.game.player1 else (242, 242, 232)
+            player_color = "Noir" if current_player == self.game.player1 else "Blanc"
+            turn_label = f"Tour : Joueur {current_player} ({player_color})"
+            T.draw_text(surf, turn_label, (x, y), 24, T.ACCENT, bold=True)
+            label_width = T.font(24, bold=True).size(turn_label)[0]
+            pygame.draw.circle(surf, color, (x + label_width + 16, y + 13), 7)
         else:
             symbol = "X" if current_player == self.game.player1 else "O"
             T.draw_text(

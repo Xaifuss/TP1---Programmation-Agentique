@@ -1,6 +1,7 @@
 import pygame
 from games.tictactoe import TicTacToe
 from games.connectfour import ConnectFour
+from games.othello import Othello, PASS
 from games.isolation import Isolation
 from games.quoridor import Quoridor, MOVE, HWALL, VWALL
 from games.game import Game
@@ -104,6 +105,92 @@ class ConnectFourRenderer(GameRenderer):
         if 0 <= col < cols:
             return col
         return None
+
+class OthelloRenderer(GameRenderer):
+    BLACK = (22, 24, 28)
+    WHITE = (242, 242, 232)
+    BOARD = (36, 118, 72)
+
+    def _geometry(self, rect, game):
+        cell = int(min(rect.w / game.size, rect.h / game.size))
+        ox = rect.x + (rect.w - cell * game.size) // 2
+        oy = rect.y + (rect.h - cell * game.size) // 2
+        return cell, ox, oy
+
+    def draw(self, surf, rect, game, state):
+        cell, ox, oy = self._geometry(rect, game)
+        board_rect = pygame.Rect(
+            ox, oy, cell * game.size, cell * game.size
+        )
+        pygame.draw.rect(surf, self.BOARD, board_rect)
+
+        for index in range(game.size + 1):
+            x = ox + index * cell
+            y = oy + index * cell
+            pygame.draw.line(surf, (20, 75, 46), (x, oy), (x, board_rect.bottom), 2)
+            pygame.draw.line(surf, (20, 75, 46), (ox, y), (board_rect.right, y), 2)
+
+        actions = game.actions(state)
+        pass_required = actions == [PASS]
+        legal_moves = set() if pass_required else set(actions)
+        for row in range(game.size):
+            for col in range(game.size):
+                center = (
+                    ox + col * cell + cell // 2,
+                    oy + row * cell + cell // 2,
+                )
+                value = state.board[row][col]
+                if value == game.player1:
+                    pygame.draw.circle(surf, self.BLACK, center, cell // 2 - 5)
+                    pygame.draw.circle(surf, (90, 90, 90), center, cell // 2 - 5, 1)
+                elif value == game.player2:
+                    pygame.draw.circle(surf, self.WHITE, center, cell // 2 - 5)
+                    pygame.draw.circle(surf, (80, 80, 80), center, cell // 2 - 5, 1)
+                elif (row, col) in legal_moves:
+                    pygame.draw.circle(surf, (220, 205, 120), center, max(3, cell // 12))
+
+        if pass_required:
+            T.draw_text(
+                surf,
+                "Aucun coup légal — cliquez pour passer",
+                board_rect.center,
+                max(18, cell // 3),
+                (255, 255, 255),
+                bold=True,
+                center=True,
+            )
+
+    def get_action_from_click(self, pos, rect, game, state):
+        cell, ox, oy = self._geometry(rect, game)
+        right = ox + cell * game.size
+        bottom = oy + cell * game.size
+        if not (ox <= pos[0] < right and oy <= pos[1] < bottom):
+            return None
+        if game.actions(state) == [PASS]:
+            return PASS
+
+        row = (pos[1] - oy) // cell
+        col = (pos[0] - ox) // cell
+        return row, col
+
+    def side_info(self, surf, x, y, w, game, state):
+        counts = game.disc_counts(state)
+        T.draw_text(surf, "Pions", (x, y), 22, T.TEXT, bold=True)
+        y += 30
+        for player, label, color in (
+            (game.player1, "Noir", self.BLACK),
+            (game.player2, "Blanc", self.WHITE),
+        ):
+            pygame.draw.circle(surf, color, (x + 8, y + 10), 7)
+            T.draw_text(
+                surf,
+                f"{label} : {counts[player]}",
+                (x + 22, y),
+                19,
+                T.TEXT,
+            )
+            y += 25
+        return y + 12
 
 class IsolationRenderer(GameRenderer):
     def _geometry(self, rect, game):
@@ -312,6 +399,7 @@ class QuoridorRenderer(GameRenderer):
 GAME_RENDERERS = [
     (TicTacToe, TicTacToeRenderer()),
     (ConnectFour, ConnectFourRenderer()),
+    (Othello, OthelloRenderer()),
     (Isolation, IsolationRenderer()),
     (Quoridor, QuoridorRenderer()),
 ]

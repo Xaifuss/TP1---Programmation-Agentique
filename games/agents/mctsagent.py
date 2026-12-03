@@ -46,13 +46,17 @@ class MCTSAgent(Agent):
         if not legal_actions:
             return None
 
+        self.iterations = 0
+        self.last_simulations_run = 0
+        self.root_visits = {}
+        self.search_time = 0.0
+        if len(legal_actions) == 1:
+            return legal_actions[0]
+
         start_time = time.monotonic() 
         deadline = start_time + self.time_limit
         root_player = game.player_to_move(state)
         root = Node_MCTS(game, state)
-        self.iterations = 0
-        self.last_simulations_run = 0
-        self.root_visits = {}
 
         while (self.iterations < self.max_simulations
                if self.max_simulations is not None
