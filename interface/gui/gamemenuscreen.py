@@ -13,6 +13,7 @@ from games.connectfour import ConnectFour
 from games.othello import Othello
 from games.isolation import Isolation
 from games.quoridor import Quoridor
+from games.gomoku import Gomoku
 from games.agents.humainagent import HumanAgent
 from games.agents.randomagent import RandomAgent
 from games.agents.minimaxagent import MinimaxAgent
@@ -30,6 +31,7 @@ LI_GAME = {
     "othello": {"title": "Othello (8x8)", "game": Othello},
     "isolation": {"title": "Isolation (7x7)", "game": Isolation},
     "quoridor": {"title": "Quoridor (9x9)", "game": Quoridor},
+    "gomoku" : {"title": "Gomoku (7x7)", "game" : Gomoku}
 } 
 
 LI_AGENT = {

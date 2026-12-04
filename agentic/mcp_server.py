@@ -48,7 +48,7 @@ logging.getLogger("mcp.server.streamable_http").addFilter(_IgnoreClosedSessionNo
 
 @mcp.tool()
 def new_game(
-    game: Annotated[Literal["tictactoe", "connect4", "quoridor"], Field(description="Le jeu à jouer")],
+    game: Annotated[Literal["tictactoe", "connect4", "quoridor", "gomoku"], Field(description="Le jeu à jouer")],
     human_starts: Annotated[bool, Field(description="True si l'humain joue en premier")] = True,
     opponent: Annotated[Literal["minimax", "random"], Field(description="minimax = fort, random = coups aléatoires")] = "minimax",
     ai_depth: Annotated[int,Field(description=("Profondeur maximale de recherche de Minimax"),ge=1,)] = 9,
@@ -69,7 +69,7 @@ def new_game(
 def play_turn(
     game_id: Annotated[str, Field(description="Identifiant retourné par new_game")],
     col: Annotated[int | None, Field(description="Numéro de colonne, à partir de 1")] = None,
-    row: Annotated[int | None, Field(description="Numéro de ligne, à partir de 1 (morpion et quoridor, inutile au puissance 4)")] = None,
+    row: Annotated[int | None, Field(description="Numéro de ligne, à partir de 1 (morpion, gomoku et quoridor, inutile au puissance 4)")] = None,
     action: Annotated[Literal["move", "wall_h", "wall_v"] | None, Field(description="Quoridor seulement (voir la description de l'outil)")] = None,
 ) -> GameView:
     """Joue le coup de l'humain, puis l'IA répond automatiquement.

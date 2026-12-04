@@ -27,6 +27,8 @@ from .adapters.quoridoradapter import QuoridorAdapter, QuoridorState
 from .renderers.tictactoerenderer import TicTacToeRenderer
 from .renderers.connect4renderer import Connect4Renderer
 from .renderers.quoridorrenderer import QuoridorRenderer
+from .adapters.gomokuadapter import GomokuAdapter, GomokuState
+from .renderers.gomokurenderer import GomokuRenderer
 
 
 @dataclass(frozen=True)
@@ -61,5 +63,10 @@ GAMES = {
         state_model=QuoridorState,
         adapter=QuoridorAdapter,
         renderer=QuoridorRenderer,
+    ),
+    "gomoku": GameDefinition(
+        state_model=GomokuState,
+        adapter=GomokuAdapter,
+        renderer=GomokuRenderer,
     ),
 }

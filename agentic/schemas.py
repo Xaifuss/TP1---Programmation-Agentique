@@ -39,7 +39,10 @@ class QuoridorState(BaseModel):
     # Nombre de demi-coups déjà joués.
     turn_count: int
 
-type LI_STATE_LLM = Connect4State | TicTacToeState | QuoridorState
+class GomokuState(BaseModel):
+    grid: list[list[int]]
+
+type LI_STATE_LLM = Connect4State | TicTacToeState | QuoridorState | GomokuState
 
 class GameView(BaseModel):
     """
@@ -55,7 +58,7 @@ class GameView(BaseModel):
     game_id: str
 
     # Nom du jeu associé à cette partie. Sert notamment à savoir quelles règles appliquer et quels outils de rendu utiliser.
-    game: Literal["tictactoe", "connect4", "quoridor"]
+    game: Literal["tictactoe", "connect4", "quoridor", "gomoku"]
 
     # État brut du jeu.
     # Cet état doit contenir suffisamment d'informations pour reconstruire entièrement la partie sans ambiguïté.
