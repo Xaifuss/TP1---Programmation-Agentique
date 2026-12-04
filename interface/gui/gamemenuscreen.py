@@ -2,6 +2,7 @@ import pygame
 import time
 import threading
 import copy
+import os
 
 from .widgets import Button, Selector, VerticalSelector, NumberInput
 from . import theme as T
@@ -110,10 +111,23 @@ class GameMenuScreen:
         
         self.launch = Button((x, 620, 240, 48), "Lancer", self.start_game)
 
+        self.memory_on = False
+        self.memory_btn = Button((520, 620, 220, 48), "Mémoire MCTS", self.toggle_memory)
+
+    def toggle_memory(self):
+        self.memory_on = not self.memory_on
+
     def start_game(self):
         # Instanciation du jeu choisi
         game_key = self.game_selector.selected
         game_inst = LI_GAME[game_key]["game"]()
+
+        # gestion mémoire : ex : memory/mcts_othello.pkl
+        uses_mcts = "mcts" in (self.p1_selector.selected, self.p2_selector.selected)
+        memory_path = None
+        if self.memory_on and uses_mcts:
+            os.makedirs("memory", exist_ok=True)
+            memory_path = f"memory/mcts_{game_key}.pkl"
 
         # Factory d'agents
         def build_agent(agent_type, name, depth = 3, time_lim = 1):
@@ -130,7 +144,9 @@ class GameMenuScreen:
                 if agent_type == "mcts":
                     return MCTSAgent(
                         time_limit=time_lim,
-                        name=name
+                        name=name,
+                        memory_path=memory_path,
+                        learn=memory_path is not None
                     )
 
                 return LI_AGENT[agent_type]["agent"](name)
@@ -150,6 +166,10 @@ class GameMenuScreen:
             self.p2_depth.int_value,
             self.p2_time.float_value
         )
+
+        #si les deux agents sont mcts ils share la même table mémoire
+        if memory_path and isinstance(agent1, MCTSAgent) and isinstance(agent2, MCTSAgent):
+            agent2.table = agent1.table
 
         self.app.screen_obj = GameRunScreen(self.app, game_key, game_inst, agent1, agent2)
 
@@ -186,6 +206,9 @@ class GameMenuScreen:
 
             elif self.p2_selector.selected == "mcts":
                 self.p2_time.handle(ev)
+
+            if "mcts" in (self.p1_selector.selected, self.p2_selector.selected):
+                self.memory_btn.click(ev.pos)
 
             self.launch.click(ev.pos)
         elif ev.type == pygame.KEYDOWN:
@@ -241,6 +264,11 @@ class GameMenuScreen:
 
         self.launch.draw(surf)
         T.draw_text(surf, "Entrée : lancer", (320, 634), 22, T.MUTED)
+
+        if "mcts" in (self.p1_selector.selected, self.p2_selector.selected):
+            self.memory_btn.draw(surf, selected=self.memory_on)
+            T.draw_text(surf, "ON" if self.memory_on else "OFF", (750, 634), 22,T.GOOD if self.memory_on else T.MUTED, bold=True)
+    
         if self.p1_selector.selected == "minimax":
             self.p1_depth.draw(surf)
             self.p1_time.draw(surf)
@@ -287,7 +315,16 @@ class GameRunScreen:
         self.ai_thread = None
         self.pending_ai_results = None
 
+    def save_memory(self):
+        for agent in self.agents.values():
+            if hasattr(agent, "save"):
+                try:
+                    agent.save()
+                except Exception as e:
+                    print("Sauvegarde mémoire échouée :", e)
+
     def back_to_menu(self):
+        self.save_memory()
         self.app.screen_obj = GameMenuScreen(self.app)
 
     def handle(self, ev):
@@ -425,6 +462,8 @@ class GameRunScreen:
 
     def check_game_state(self):
         if self.game.is_terminal(self.state):
+            if not self.game_over:      # sauvegarde une seule fois mémoire en fin de partie
+                self.save_memory()
             self.game_over = True
             self.winner = self.game.winner(self.state)
 

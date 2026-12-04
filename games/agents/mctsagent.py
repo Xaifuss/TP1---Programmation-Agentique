@@ -1,12 +1,13 @@
 import math
 import random
 import time
-
+import os
+import pickle
 from .agent import Agent
 
 
 class Node_MCTS:
-    def __init__(self, game, state, parent=None, action=None):
+    def __init__(self, game, state, parent=None, action=None, table=None, sign=1):
         self.state = state
         self.parent = parent
         self.action = action
@@ -14,14 +15,15 @@ class Node_MCTS:
         self.untried_actions = (
             [] if game.is_terminal(state) else list(game.actions(state))
         )
-        self.visits = 0
-        self.value = 0.0
+        visits, value_p1 = (table.get(state, (0, 0.0)) if table is not None else (0, 0.0))
+        self.visits = visits
+        self.value = value_p1 * sign
 
 
 class MCTSAgent(Agent):
     """Agent Monte-Carlo Tree Search utilisant UCT et des simulations aléatoires."""
 
-    def __init__(self, time_limit=2.0, exploration_constant=1, max_simulations=None, name="MCTS"):
+    def __init__(self, time_limit=2.0, exploration_constant=1, max_simulations=None, name="MCTS", memory_path=None, learn=True):
         super().__init__(name)
         if time_limit <= 0:
             raise ValueError("la limite de temps doit être strictement positive")
@@ -37,6 +39,19 @@ class MCTSAgent(Agent):
         self.last_simulations_run = 0
         self.root_visits = {}
         self.search_time = 0.0
+
+        #mémoire
+        self.memory_path = memory_path
+        self.learn = learn          #mémoire gelée si False
+        self.table = {}
+        if memory_path and os.path.exists(memory_path):
+            with open(memory_path, "rb") as f:
+                self.table = pickle.load(f)
+
+    def save(self):
+        if self.memory_path:
+            with open(self.memory_path, "wb") as f:
+                pickle.dump(self.table, f)
 
     def get_move(self, game, state):
         if game.is_terminal(state):
@@ -56,7 +71,8 @@ class MCTSAgent(Agent):
         start_time = time.monotonic() 
         deadline = start_time + self.time_limit
         root_player = game.player_to_move(state)
-        root = Node_MCTS(game, state)
+        sign = 1 if root_player == game.player1 else -1   # conversion de pdv
+        root = Node_MCTS(game, state, table=self.table, sign=sign)
 
         while (self.iterations < self.max_simulations
                if self.max_simulations is not None
@@ -72,7 +88,7 @@ class MCTSAgent(Agent):
             if not game.is_terminal(node.state):
                 action = node.untried_actions.pop(random.randrange(len(node.untried_actions)))
                 child_state = game.result(node.state, action)
-                child = Node_MCTS(game, child_state, parent=node, action=action)
+                child = Node_MCTS(game, child_state, parent=node, action=action, table=self.table, sign=sign)
                 node.children.append(child)
                 node = child
 
@@ -83,6 +99,10 @@ class MCTSAgent(Agent):
             while node is not None:
                 node.visits += 1
                 node.value += reward
+                if self.learn:
+                    entry = self.table.setdefault(node.state, [0, 0.0])
+                    entry[0] += 1
+                    entry[1] += reward * sign     # changement de pdv selon le joueur
                 node = node.parent
 
             self.iterations += 1
