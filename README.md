@@ -12,3 +12,9 @@ pip install -r requirements.txt
 ```bash
 python main.py
 ```
+
+### Lancer le LLM (seulement si on veut l'utiliser, dans un autre terminal)
+```bash
+python -m agentic.mcp_server
+```
+
