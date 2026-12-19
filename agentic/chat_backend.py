@@ -128,7 +128,7 @@ class ChatBackend:
             reasoning=False,
             temperature=0,
             num_thread=14,
-            num_ctx=8192,   # 4096 trop juste avec les outils Excel (~2200 tokens de définitions)
+            num_ctx=4096,   # A voir si ça suffit toujours, pas eu de pb pour mes tests
         )
         self._agent = create_agent(llm, tools, system_prompt=SYSTEM)
 
