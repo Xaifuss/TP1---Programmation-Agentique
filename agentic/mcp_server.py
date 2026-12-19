@@ -20,6 +20,7 @@ from pydantic import Field
 from mcp.server.fastmcp import FastMCP
 
 from agentic.engine import GameEngine
+from agentic.excel.mcp_tools import register_excel_tools
 from agentic.schemas import GameView
 
 
@@ -117,6 +118,9 @@ def suggest_move(
 #         game_id=game_id,
 #         format=format,
 #     )
+
+# Outils Excel (excel_describe, excel_read, excel_compute, excel_update, excel_append, excel_add_column, excel_undo)
+register_excel_tools(mcp)
 
 # HTTP (et pas stdio) : le serveur reste vivant, donc SESSIONS garde les parties.
 mcp.run(transport="streamable-http")    # écoute sur http://127.0.0.1:8000/mcp

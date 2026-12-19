@@ -52,6 +52,12 @@ Utilise les outils pour gérer les parties.
 N'invente jamais l'état du jeu.
 Réponds brièvement en français.
 Montre toujours le plateau dans un bloc de code (```).
+
+Fichiers Excel :
+- Commence par excel_describe pour voir les feuilles et colonnes. Ne les devine jamais.
+- Pour tout calcul (somme, moyenne, max...), utilise excel_compute. Ne calcule jamais toi-même.
+- Avant de modifier, si la feuille, les lignes ou la valeur ne sont pas claires, pose UNE question.
+- Après une modification, dis ce qui a changé et que excel_undo peut l'annuler.
 """
 
 
@@ -122,7 +128,7 @@ class ChatBackend:
             reasoning=False,
             temperature=0,
             num_thread=14,
-            num_ctx=4096,   # 2048 si ça marche pas
+            num_ctx=8192,   # 4096 trop juste avec les outils Excel (~2200 tokens de définitions)
         )
         self._agent = create_agent(llm, tools, system_prompt=SYSTEM)
 
