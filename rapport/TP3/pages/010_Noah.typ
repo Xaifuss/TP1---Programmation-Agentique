@@ -116,7 +116,7 @@ Le jeu est ajouté sans modifier le moteur de jeu existant. Il suffit d'hériter
 
     // Association et dépendance
     edge(<iso>, <eval>, "->", label: [`fcteval`], label-side: left),
-    edge(<isor>, <iso>, "-->", label: [«utilise»], label-side: left),
+    edge(<isor>, <iso>, "-->", label: ["utilise"], label-side: left),
   ),
   [Diagramme de classes local. En vert : les classes ajoutées. Les noms en italique désignent des classes abstraites.],
   scale-factor: 100%,
@@ -227,6 +227,189 @@ $ S("X") = 10 times 20 - 10 times 16 + 1 times (2 - 1.01 times 2) = 39.98 $
   caption: [Partie d'Isolation dans l'interface : cases bloquées en sombre, cases atteignables marquées d'un point.],
 )
 
+#heading(level: 2)[Interface en langage naturel : agent LLM et serveur MCP]
 
-A remplir
+#heading(level: 3)[Principe]
 
+L'objectif est de piloter AUSSI en français ("je joue au centre", "conseille-moi un coup") sans réécrire les modules existants. Un LLM génère du texte token par token, et ses erreurs s'accumulent : $P("ok") = (1 - x)^n$. On ne lui laisse donc pas calculer les coups. Son rôle se limite à *choisir un outil et ses arguments*. C'est l'orchestrateur qui exécute l'outil, et les algorithmes existants (Minimax, etc.) restent déterministes et testables sans LLM.
+
+#heading(level: 3)[Architecture]
+
+// BEGIN-DIAG
+#let lab(t) = text(size: 6.5pt, t)
+
+#diag-fig(
+  diagram(
+    spacing: (8mm, 10mm),
+
+    // Interfaces et client
+    cls((0, 0), <screen>, "ChatScreen (pygame)", ("...",), ("...",), neuf: true),
+    cls(
+      (1.5, 0),
+      <backend>,
+      "ChatBackend",
+      ("+ events : Queue", "..."),
+      ("+ send(text)", "+ reset()", "+ ask_sync(text)"),
+      neuf: true,
+    ),
+    cls((3, 0), <cli>, "CLI (chat.py)", ("...",), ("...",), neuf: true),
+
+    // Serveur MCP et schémas
+    cls(
+      (0, 1),
+      <view>,
+      "GameView (Pydantic)",
+      ("+ game_id", "+ board_text", "+ legal_moves", "..."),
+      ("...",),
+      neuf: true,
+    ),
+    cls(
+      (1.5, 1),
+      <mcp>,
+      "mcp_server (FastMCP)",
+      ("...",),
+      ("+ new_game(...)", "+ play_turn(...)", "+ get_game(...)", "+ suggest_move(...)"),
+      neuf: true,
+    ),
+
+    // Moteur de parties
+    cls(
+      (1.5, 2),
+      <eng>,
+      "engine",
+      ("- SESSIONS : dict",),
+      ("+ start_game(...)", "+ play_human_turn(...)", "..."),
+      neuf: true,
+    ),
+
+    // Adapters / renderers (ajoutés) et jeux / agents (existants)
+    cls((0, 3), <adp>, "BaseAdapter", ("...",), ("...",), abstrait: true, neuf: true),
+    cls((1, 3), <game>, "Game", ("...",), ("+ actions(s)", "+ result(s, a)", "..."), abstrait: true),
+    cls((2, 3), <agent>, "Agent (Minimax, MCTS...)", ("...",), ("+ get_move(game, s)", "..."), abstrait: true),
+    cls((3, 3), <rnd>, "BaseRenderer", ("...",), ("+ render(state)", "..."), abstrait: true, neuf: true),
+
+    edge(<screen>, <backend>, "->", label: lab[`send` / `events`], label-side: left),
+    edge(<cli>, <backend>, "->", label: lab[`ask_sync`], label-side: right),
+    edge(<backend>, <mcp>, "->", label: lab["MCP / HTTP"], label-side: left),
+    edge(<mcp>, <view>, "-->", label: lab["retourne"], label-side: left),
+    edge(<view>, <backend>, "-->", label: lab["utilisé par"], label-side: right, label-sep: 10pt, label-pos: 60%),
+    edge(<mcp>, <eng>, "->"),
+    edge(<eng>, <adp>, "->"),
+    edge(<eng>, <game>, "->"),
+    edge(<eng>, <agent>, "->"),
+    edge(<eng>, <rnd>, "->"),
+  ),
+  [Diagramme de classes simplifié de la couche agentique. En vert : composants ajoutés, en blanc : code existant réutilisé tel quel. Il existe un adapter et un renderer par jeu.],
+  scale-factor: 100%,
+)
+// END-DIAG
+\
+\
+Le système se découpe en couches indépendantes :
+
+- *Modules métier* (`games/`) : jeux et agents des TP précédents, non modifiés.
+- *Moteur de parties* (`engine.py`) : les parties vivent côté serveur et sont identifiées par un `game_id`. Le LLM ne manipule que cet identifiant, jamais le plateau, ce qui l'empêche de recopier et déformer l'état.
+- *Adapters et renderers* : chaque jeu a un adapter, qui traduit les arguments du LLM en action du jeu, et un renderer, qui choisit comment le plateau est présenté. Personnaliser le rendu par jeu limite les hallucinations (le LLM reçoit un plateau clair et propre au jeu) et permettrait d'autres formats, comme une image. Ajouter un jeu revient à écrire ces deux classes, sans toucher au serveur.
+- *Schémas Pydantic* : les arguments des outils sont contraints (`Literal`, `Field(ge=..., le=...)`). Le JSON Schema montré au LLM est généré automatiquement et chaque appel est validé avant d'atteindre notre code. Une erreur est renvoyée au LLM comme résultat d'outil ("coup illégal, coups légaux : …"), ce qui lui permet de se corriger seul.
+- *Serveur MCP* (`mcp_server.py`) : il expose les outils de jeu `new_game`, `play_turn`, `get_game` et `suggest_move` (ainsi que ceux du module Excel, présentés dans une autre section).
+
+#heading(level: 3)[Client de chat commun au CLI et à pygame]
+
+Un seul module, `ChatBackend`, gère la conversation avec le LLM et l'appel des outils. L'interface pygame et le CLI se contentent de lui envoyer le texte de l'utilisateur et d'afficher ce qu'il renvoie. Il tourne dans son propre thread pour ne pas bloquer l'affichage de pygame.
+
+#heading(level: 3)[Circulation de l'information]
+
+// BEGIN-DIAG
+#let part(c, t) = node(
+  (c, 0),
+  text(size: 7pt, weight: "bold")[#t],
+  stroke: 0.6pt,
+  inset: 4pt,
+  fill: white,
+)
+#let life(c, n) = edge((c, 0), (c, n), "-", stroke: (paint: luma(150), dash: "dashed", thickness: 0.5pt))
+#let msg(a, b, k, t, ret: false) = edge(
+  (a, k),
+  (b, k),
+  if ret { "-->" } else { "->" },
+  label: text(size: 6pt, t),
+  label-side: if b > a { left } else { right },
+  label-sep: 1pt,
+)
+
+#diag-fig(
+  diagram(
+    spacing: (17mm, 6.5mm),
+    part(0, [Utilisateur]),
+    part(1, [Interface]),
+    part(2, [ChatBackend]),
+    part(3, [LLM (Ollama)]),
+    part(4, [Serveur MCP]),
+    part(5, [Moteur]),
+    ..range(6).map(c => life(c, 14)),
+
+    msg(0, 1, 1, ["je joue au milieu"]),
+    msg(1, 2, 2, [`send(texte)`]),
+    msg(2, 1, 3, [`status` (à chaque étape)], ret: true),
+    msg(2, 3, 4, [messages + schémas des outils]),
+    msg(3, 2, 5, [`tool call` : `play_turn(id, 2, 2)`], ret: true),
+    msg(2, 4, 6, [`tools/call` (HTTP)]),
+    msg(4, 5, 7, [validation, `play_human_turn`]),
+    msg(5, 4, 8, [`GameView`], ret: true),
+    msg(4, 2, 9, [résultat (JSON)], ret: true),
+    msg(2, 3, 10, [historique + résultat de l'outil]),
+    msg(3, 2, 11, [réponse en français], ret: true),
+    msg(2, 1, 12, [`answer`, `done`], ret: true),
+    msg(1, 0, 13, [plateau et réponse], ret: true),
+  ),
+  [Diagramme de séquence d'un tour de jeu. Flèches pleines : requêtes, flèches pointillées : retours.],
+  scale-factor: 100%,
+)
+// END-DIAG
+
+Un tour nécessite au moins deux appels au LLM : le premier émet le `tool call`, le dernier rédige la réponse à partir du résultat. C'est l'agent côté client, et non le LLM, qui appelle le serveur MCP. Les arguments sont validés côté serveur, et une erreur (argument invalide, coup illégal) revient au LLM comme résultat d'outil, ce qui lui permet de corriger son appel. Le moteur applique le coup de l'humain, puis fait jouer l'agent adverse avant de renvoyer l'état : c'est la principale source de latence. Pendant ce temps, l'interface lit les événements `status` pour afficher l'avancement.
+
+#heading(level: 3)[Choix et hyperparamètres]
+
+#figure(
+  table(
+    columns: (auto, auto, 1fr),
+    stroke: 0.5pt + luma(140),
+    inset: 4pt,
+    align: (left, left, left),
+    text(size: 8pt)[*Paramètre*], text(size: 8pt)[*Valeur*], text(size: 8pt)[*Justification*],
+    text(size: 8pt)[Modèle],
+    text(size: 8pt)[`qwen3:8b`],
+    text(size: 8pt)[Supporte l'appel d'outils, compromis qualité / latence en local.],
+
+    text(size: 8pt)[`reasoning`],
+    text(size: 8pt)[`False`],
+    text(size: 8pt)[Limite la latence : choisir un outil ne demande pas de longue réflexion.],
+
+    text(size: 8pt)[`temperature`], text(size: 8pt)[0], text(size: 8pt)[Choix d'outils et d'arguments reproductibles.],
+    text(size: 8pt)[`num_ctx`],
+    text(size: 8pt)[4096],
+    text(size: 8pt)[Suffit pour le prompt système, l'historique et un plateau, plus grand coûte mémoire et temps.],
+
+    text(size: 8pt)[`MAX_HISTORY`],
+    text(size: 8pt)[10 messages],
+    text(
+      size: 8pt,
+    )[Borne le contexte, la coupe ne commence jamais au milieu d'un échange outil (un résultat orphelin désorienterait le modèle).],
+  ),
+  caption: [Hyperparamètres du client local.],
+)
+
+#heading(level: 3)[Problèmes rencontrés et limites]
+
+- *Fiabilité d'un petit modèle.* Le modèle 8B peut poser une question inutile malgré des valeurs par défaut, remplir un argument de travers ou répondre sans appeler d'outil. Atténuations : contraintes Pydantic, descriptions de champs précises, prompt système court et impératif.
+- *Erreurs qui se propagent.* Une erreur précoce dans la génération dérive ensuite. D'où l'état côté serveur et des messages d'erreur explicites, que le modèle exploite pour se corriger.
+- *Contexte limité.* L'historique est tronqué, mais la partie n'est pas perdue puisque l'état reste sur le serveur (`get_game`).
+- *Latence.* Au moins deux appels LLM par action, plusieurs secondes sur CPU.
+
+#heading(level: 3)[Améliorations possibles]
+
+- *Modèle plus puissant* : la solution de facilité. Une API cloud ou un modèle plus gros appelle mieux les outils, au prix du réseau, des quotas et de données hors de la machine. Avec LangChain et MCP, seul le constructeur du modèle change.
+- *Modèle quantisé* (GGUF, par exemple Q4_K_M) : un modèle plus gros tient dans la même mémoire, pour une perte de précision souvent limitée.
+- *Persistance des sessions* (SQLite ou JSON) : survie aux redémarrages, et pygame pourrait lire l'état en direct.
+- *Évaluation systématique* : plutôt que de juger "à l'impression", écrire un jeu de requêtes types ("je joue au centre", "conseille-moi un coup", demandes ambiguës ou coups illégaux) avec l'outil et les arguments attendus. On mesurerait ensuite, pour chaque modèle (local, quantisé, cloud), la proportion de bons choix d'outils, d'arguments valides et le temps de réponse.

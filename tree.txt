@@ -1,20 +1,33 @@
-﻿C:\Users\DELL\Documents\1UQAC\cours\semestre9\8IAR878_Agentique\Travail1\TP1---Programmation-Agentique
-├── agentic
+﻿├── agentic
 │   ├── adapters
 │   │   ├── baseadapter.py
 │   │   ├── connect4adapter.py
+│   │   ├── gomokuadapter.py
+│   │   ├── quoridoradapter.py
 │   │   └── tictactoeadapter.py
+│   ├── excel
+│   │   ├── __init__.py
+│   │   ├── engine.py
+│   │   ├── expressions.py
+│   │   ├── mcp_tools.py
+│   │   ├── schemas.py
+│   │   ├── store.py
+│   │   └── table.py
 │   ├── renderers
 │   │   ├── __init__.py
 │   │   ├── baserenderer.py
 │   │   ├── connect4renderer.py
+│   │   ├── gomokurenderer.py
+│   │   ├── quoridorrenderer.py
 │   │   └── tictactoerenderer.py
 │   ├── __init__.py
 │   ├── chat.py
+│   ├── chat_backend.py
 │   ├── engine.py
 │   ├── mcp_server.py
 │   ├── schemas.py
-│   └── specs.py
+│   ├── specs.py
+│   └── speech.py
 ├── games
 │   ├── agents
 │   │   ├── __init__.py
@@ -26,12 +39,18 @@
 │   ├── __init__.py
 │   ├── connectfour.py
 │   ├── game.py
+│   ├── gomoku.py
+│   ├── isolation.py
+│   ├── othello.py
+│   ├── quoridor.py
 │   └── tictactoe.py
 ├── interface
 │   ├── gui
 │   │   ├── __init__.py
 │   │   ├── app.py
+│   │   ├── chat_screen.py
 │   │   ├── gamemenuscreen.py
+│   │   ├── options.py
 │   │   ├── renderers.py
 │   │   ├── renderersgames.py
 │   │   ├── theme.py
@@ -39,6 +58,9 @@
 │   ├── __init__.py
 │   ├── cli.py
 │   └── report.py
+├── memory
+│   ├── mcts_connect4.pkl
+│   └── mcts_tictactoe.pkl
 ├── problems
 │   ├── __init__.py
 │   ├── arith.py
@@ -67,17 +89,36 @@
 │   │   │   └── styles.typ
 │   │   ├── main.pdf
 │   │   └── main.typ
-│   └── TP2
+│   ├── TP2
+│   │   ├── assets
+│   │   │   └── Logo_DIM20.jpg
+│   │   ├── pages
+│   │   │   ├── 000_cover.typ
+│   │   │   ├── 001_outline.typ
+│   │   │   ├── 002_intro.typ
+│   │   │   ├── 010_tic_tac_toe.typ
+│   │   │   ├── 011_connect4.typ
+│   │   │   └── 999_conclusion.typ
+│   │   ├── template
+│   │   │   ├── page.typ
+│   │   │   └── styles.typ
+│   │   ├── main.pdf
+│   │   └── main.typ
+│   └── TP3
 │       ├── assets
+│       │   ├── isolation_exemple.png
 │       │   └── Logo_DIM20.jpg
 │       ├── pages
 │       │   ├── 000_cover.typ
 │       │   ├── 001_outline.typ
 │       │   ├── 002_intro.typ
-│       │   ├── 010_tic_tac_toe.typ
-│       │   ├── 011_connect4.typ
+│       │   ├── 010_Noah.typ
+│       │   ├── 011_Mattéo.typ
+│       │   ├── 012_Thomas.typ
+│       │   ├── 013_Antoine.typ
 │       │   └── 999_conclusion.typ
 │       ├── template
+│       │   ├── macro.typ
 │       │   ├── page.typ
 │       │   └── styles.typ
 │       ├── main.pdf
@@ -89,10 +130,16 @@
 │   ├── problem.py
 │   ├── search.py
 │   └── strategies.py
+├── workspace
+│   ├── etudiants.xlsx
+│   └── ventes.xlsx
 ├── .gitignore
 ├── main.py
 ├── README.md
 ├── requirements.txt
+├── settings.json
 ├── test_engine.py
 ├── TP1 - AUSSI résout des problèmes.pdf
+├── TP2 - AUSSI-joue-et-generalise.pdf
+├── TP3 - Projet - 2026.pdf
 └── tree.txt
