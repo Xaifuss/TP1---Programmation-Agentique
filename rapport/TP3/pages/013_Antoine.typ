@@ -7,7 +7,7 @@
 
 #heading(level: 3)[Règles et intégration]
 
-Au Gomoku, les pions se posent sur les intersections d'un plateau. Le premier joueur qui aligne $k$ pions gagne ; la partie est nulle si le plateau est plein. Nous avons retenu 7 × 7 intersections et $k = 5$, un plateau 19 × 19 étant trop grand pour une recherche Minimax dans un temps raisonnable.
+Au Gomoku, les pions se posent sur les intersections d'un plateau. Le premier joueur qui aligne $k$ pions gagne ; la partie est nulle si le plateau est plein. Nous avons retenu 7 × 7 intersections et $k = 5$.
 
 Le jeu hérite de `Game` (`games/gomoku.py`) et se branche sans modifier le moteur. Trois éléments sont enregistrés dans le registre `GAMES` : `GomokuAdapter` (convertit les coordonnées de la base 1 vers la base 0 et formate les coups pour le LLM), `GomokuState` (modèle Pydantic de la grille) et un `GomokuRenderer` textuel pour le chat. Côté interface, un renderer pygame dessine les pions sur les intersections et associe un clic à l'intersection la plus proche.
 
