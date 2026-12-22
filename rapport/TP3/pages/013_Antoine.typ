@@ -149,3 +149,5 @@ Quelques réglages aident la transcription : langue fixée à `fr`, filtre de si
 Le texte transcrit est placé dans la zone de saisie, puis suit le chemin habituel (`ChatBackend`, LLM, outils MCP) : le LLM ne reçoit jamais d'audio, et ni le serveur MCP ni le moteur ne changent. Le message n'est pas envoyé automatiquement, afin de pouvoir corriger une erreur de transcription.
 
 Nous n'avons pas mesuré la précision de la transcription, qui peut se dégrader avec du bruit. La première dictée est plus lente (chargement du modèle, téléchargé à la première utilisation). Pistes : envoi automatique et synthèse vocale.
+
+#pagebreak()

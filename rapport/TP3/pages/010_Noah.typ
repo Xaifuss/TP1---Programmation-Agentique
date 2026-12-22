@@ -413,3 +413,5 @@ Un tour nécessite au moins deux appels au LLM : le premier émet le `tool call`
 - *Modèle quantisé* (GGUF, par exemple Q4_K_M) : un modèle plus gros tient dans la même mémoire, pour une perte de précision souvent limitée.
 - *Persistance des sessions* (SQLite ou JSON) : survie aux redémarrages, et pygame pourrait lire l'état en direct.
 - *Évaluation systématique* : plutôt que de juger "à l'impression", écrire un jeu de requêtes types ("je joue au centre", "conseille-moi un coup", demandes ambiguës ou coups illégaux) avec l'outil et les arguments attendus. On mesurerait ensuite, pour chaque modèle (local, quantisé, cloud), la proportion de bons choix d'outils, d'arguments valides et le temps de réponse.
+
+#pagebreak()

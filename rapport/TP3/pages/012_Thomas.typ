@@ -74,3 +74,5 @@ image("../assets/Etudiants_base_moyenne.png", width: 100%),
 ),
 caption: [Comparaison du tableau Excel avant et après sa modification par l'agent.]
 ) <excel-figure>
+
+#pagebreak()
