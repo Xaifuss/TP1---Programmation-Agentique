@@ -3,7 +3,7 @@ from .game import Game
 class Gomoku(Game):
     """Gomoku.
 
-    état  : tuple de tuple 19*19
+    état  : tuple de tuple 7*7
     actions : (ligne, colonne)
     """
 
