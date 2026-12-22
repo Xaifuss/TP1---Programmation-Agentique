@@ -122,6 +122,8 @@ Le jeu est ajouté sans modifier le moteur de jeu existant. Il suffit d'hériter
   scale-factor: 100%,
 )
 
+\
+\
 #heading(level: 3)[Modélisation]
 
 - *État* : tuple de tuples 7x7, avec quatre valeurs possibles (`blank`, `player1`, `player2`, `blocked`).
