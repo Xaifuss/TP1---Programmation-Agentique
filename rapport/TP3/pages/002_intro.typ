@@ -7,3 +7,4 @@ Lors de ce travail, plusieurs fonctionnalités différentes ont été ajoutées,
 Ce rapport vise à présenter le travail et l'ajout de chaque membre au projet.
 
 
+#pagebreak()

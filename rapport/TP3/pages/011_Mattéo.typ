@@ -293,4 +293,12 @@ Comme $sigma^2 = 1$, ce qui est écrit avec un camp est relu correctement avec l
   caption: [Exemple : un état stocké avec $v_s = +6$ (favorable au joueur 1).],
 )
 
+#heading(level: 3)[Résultats]
+
+#figure(
+  image("../assets/Othello_exemple.png", width: 100%),
+  caption: [Plateau du jeu Othello dans AUSSI],
+)
+
+
 #pagebreak()
